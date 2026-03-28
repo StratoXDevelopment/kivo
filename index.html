@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KIVO — Discord Bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,700;1,300&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@latest"></script>
+<style>
+  :root {
+    --lime: #C4EA51;
+    --lime-dim: #a8cc3a;
+    --lime-glow: rgba(196,234,81,0.18);
+    --bg: #0a0a0b;
+    --surface: #111113;
+    --surface2: #18181c;
+    --border: rgba(196,234,81,0.12);
+    --text: #e8e8e8;
+    --muted: #666;
+    --card-bg: rgba(24,24,28,0.85);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  .cursor {
+    width: 10px; height: 10px;
+    background: var(--lime); border-radius: 50%;
+    position: fixed; pointer-events: none; z-index: 9999;
+    transform: translate(-50%,-50%);
+    transition: width 0.2s, height 0.2s;
+  }
+  .cursor-ring {
+    width: 36px; height: 36px;
+    border: 1.5px solid var(--lime); border-radius: 50%;
+    position: fixed; pointer-events: none; z-index: 9998;
+    transform: translate(-50%,-50%);
+    transition: width 0.2s, height 0.2s, opacity 0.2s;
+    opacity: 0.5;
+  }
+
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1; opacity: 0.4;
+  }
+
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 5%;
+    background: rgba(10,10,11,0.75); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    animation: slideDown 0.6s ease both;
+  }
+  @keyframes slideDown { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .nav-logo { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+  .nav-logo img { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--lime); }
+  .nav-logo span { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; color: var(--lime); }
+
+  .nav-links { display: flex; gap: 28px; }
+  .nav-links a { color: var(--muted); font-size: 13px; text-decoration: none; letter-spacing: 0.5px; text-transform: uppercase; transition: color 0.2s; font-weight: 500; }
+  .nav-links a:hover { color: var(--lime); }
+
+  .nav-cta {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--lime); color: #000; padding: 9px 22px; border-radius: 6px;
+    font-weight: 700; font-size: 13px; text-decoration: none;
+    letter-spacing: 0.5px; text-transform: uppercase;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  .nav-cta:hover { transform: translateY(-2px); box-shadow: 0 0 24px var(--lime-glow); }
+  .nav-cta svg { width: 14px; height: 14px; }
+
+  .hero {
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 120px 5% 80px; position: relative; text-align: center; overflow: hidden;
+  }
+
+  .hero-grid-bg {
+    position: absolute; inset: 0;
+    background-image: linear-gradient(rgba(196,234,81,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(196,234,81,0.03) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 50%, black, transparent);
+  }
+
+  .hero-glow {
+    position: absolute; width: 700px; height: 700px;
+    background: radial-gradient(circle, rgba(196,234,81,0.07) 0%, transparent 70%);
+    top: 50%; left: 50%; transform: translate(-50%, -50%);
+    animation: pulse 4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { transform: translate(-50%,-50%) scale(1); opacity: 0.7; } 50% { transform: translate(-50%,-50%) scale(1.1); opacity: 1; } }
+
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(196,234,81,0.08); border: 1px solid rgba(196,234,81,0.25);
+    color: var(--lime); padding: 6px 16px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;
+    margin-bottom: 32px; animation: fadeUp 0.8s 0.2s ease both;
+  }
+  .hero-badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); animation: blink 1.4s ease infinite; }
+  @keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+  .hero-logo-wrap { position: relative; margin-bottom: 32px; animation: fadeUp 0.8s 0.35s ease both; }
+  .hero-logo { width: 110px; height: 110px; border-radius: 28px; border: 2px solid rgba(196,234,81,0.3); box-shadow: 0 0 60px rgba(196,234,81,0.15), 0 0 120px rgba(196,234,81,0.05); }
+  .hero-logo-ring { position: absolute; inset: -10px; border-radius: 40px; border: 1px solid rgba(196,234,81,0.1); animation: spinSlow 12s linear infinite; }
+  @keyframes spinSlow { to { transform: rotate(360deg); } }
+
+  .hero h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(80px, 14vw, 160px); letter-spacing: 6px; line-height: 0.9; color: var(--lime);
+    text-shadow: 0 0 80px rgba(196,234,81,0.25); animation: fadeUp 0.8s 0.5s ease both;
+  }
+
+  .hero-sub { font-size: clamp(16px, 2.5vw, 20px); color: var(--muted); max-width: 480px; line-height: 1.6; margin: 20px auto 40px; font-weight: 300; animation: fadeUp 0.8s 0.65s ease both; }
+
+  .hero-btns { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; animation: fadeUp 0.8s 0.8s ease both; }
+
+  .btn-primary {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--lime); color: #000; padding: 14px 32px; border-radius: 8px;
+    font-weight: 700; font-size: 14px; text-decoration: none; letter-spacing: 0.5px; text-transform: uppercase;
+    transition: transform 0.15s, box-shadow 0.15s; box-shadow: 0 4px 24px rgba(196,234,81,0.2);
+  }
+  .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 8px 40px rgba(196,234,81,0.35); }
+  .btn-primary svg { width: 16px; height: 16px; }
+
+  .btn-secondary {
+    display: flex; align-items: center; gap: 8px;
+    background: transparent; color: var(--text); padding: 14px 32px; border-radius: 8px;
+    font-weight: 500; font-size: 14px; text-decoration: none; letter-spacing: 0.5px; text-transform: uppercase;
+    border: 1px solid rgba(255,255,255,0.12); transition: transform 0.15s, border-color 0.2s, color 0.2s;
+  }
+  .btn-secondary:hover { transform: translateY(-3px); border-color: var(--lime); color: var(--lime); }
+  .btn-secondary svg { width: 16px; height: 16px; }
+
+  .hero-stats { display: flex; gap: 48px; margin-top: 80px; animation: fadeUp 0.8s 1s ease both; }
+  .stat-item { text-align: center; }
+  .stat-num { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--lime); letter-spacing: 2px; }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+  @keyframes fadeUp { from { transform: translateY(30px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  .scroll-hint {
+    position: absolute; bottom: 32px; left: 50%; transform: translateX(-50%);
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    color: var(--muted); font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    animation: fadeUp 1s 1.2s ease both;
+  }
+  .scroll-hint svg { width: 18px; height: 18px; animation: bounce 1.4s ease infinite; }
+  @keyframes bounce { 0%,100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+
+  section { padding: 100px 5%; position: relative; z-index: 2; }
+
+  .section-label { display: inline-block; color: var(--lime); font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 12px; }
+  .section-title { font-family: 'Bebas Neue', sans-serif; font-size: clamp(36px, 5vw, 62px); letter-spacing: 2px; line-height: 1; margin-bottom: 16px; }
+  .section-desc { color: var(--muted); font-size: 15px; line-height: 1.7; max-width: 500px; font-weight: 300; }
+
+  .features { background: var(--surface); }
+  .features-header { text-align: center; margin-bottom: 64px; }
+  .features-header .section-desc { margin: 0 auto; }
+
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; max-width: 1200px; margin: 0 auto; }
+
+  .feature-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 16px;
+    padding: 32px 28px; position: relative; overflow: hidden;
+    transition: transform 0.3s, border-color 0.3s, box-shadow 0.3s; cursor: default;
+  }
+  .feature-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--lime), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .feature-card:hover { transform: translateY(-6px); border-color: rgba(196,234,81,0.3); box-shadow: 0 20px 60px rgba(0,0,0,0.4); }
+  .feature-card:hover::before { opacity: 1; }
+
+  .feature-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    background: rgba(196,234,81,0.1); border: 1px solid rgba(196,234,81,0.2);
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 20px; color: var(--lime);
+  }
+  .feature-icon svg { width: 22px; height: 22px; }
+  .feature-title { font-weight: 700; font-size: 16px; margin-bottom: 8px; color: var(--text); }
+  .feature-desc { font-size: 13px; color: var(--muted); line-height: 1.6; font-weight: 300; }
+
+  .commands-section { background: var(--bg); }
+  .commands-header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 40px; flex-wrap: wrap; gap: 20px; }
+
+  .search-bar {
+    display: flex; align-items: center; gap: 10px;
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 16px; min-width: 260px;
+    transition: border-color 0.2s; color: var(--muted);
+  }
+  .search-bar:focus-within { border-color: rgba(196,234,81,0.4); }
+  .search-bar svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .search-bar input { background: none; border: none; outline: none; color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px; width: 100%; }
+  .search-bar input::placeholder { color: var(--muted); }
+
+  .category-tabs { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 32px; }
+  .tab-btn {
+    background: var(--surface2); border: 1px solid var(--border);
+    color: var(--muted); padding: 8px 18px; border-radius: 999px;
+    font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px;
+    cursor: pointer; transition: all 0.2s; font-family: 'DM Sans', sans-serif;
+  }
+  .tab-btn:hover, .tab-btn.active { background: var(--lime); color: #000; border-color: var(--lime); }
+
+  .commands-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; max-width: 1200px; }
+
+  .cmd-card {
+    background: var(--card-bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 20px 22px; transition: transform 0.2s, border-color 0.2s; cursor: default;
+    animation: fadeIn 0.4s ease both;
+  }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .cmd-card:hover { transform: translateY(-3px); border-color: rgba(196,234,81,0.25); }
+
+  .cmd-name { font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 1px; color: var(--lime); margin-bottom: 4px; display: flex; align-items: center; gap: 6px; }
+  .cmd-slash { color: rgba(196,234,81,0.5); font-size: 14px; font-family: monospace; }
+  .cmd-desc { font-size: 12px; color: var(--muted); line-height: 1.5; font-weight: 300; }
+  .cmd-subs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .cmd-sub { background: rgba(196,234,81,0.07); border: 1px solid rgba(196,234,81,0.15); color: rgba(196,234,81,0.7); padding: 2px 10px; border-radius: 4px; font-size: 11px; font-weight: 600; letter-spacing: 0.3px; }
+
+  .cta-section { text-align: center; background: linear-gradient(180deg, var(--bg) 0%, var(--surface) 100%); padding: 120px 5%; }
+  .cta-inner { max-width: 600px; margin: 0 auto; position: relative; }
+  .cta-glow { position: absolute; inset: -100px; background: radial-gradient(ellipse at 50% 60%, rgba(196,234,81,0.07), transparent 70%); pointer-events: none; }
+  .cta-section h2 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(48px, 7vw, 88px); letter-spacing: 3px; line-height: 0.95; margin-bottom: 20px; }
+  .cta-section h2 span { color: var(--lime); }
+  .cta-section p { color: var(--muted); font-size: 15px; line-height: 1.7; margin-bottom: 40px; font-weight: 300; }
+  .cta-btns { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+  footer {
+    background: var(--surface); border-top: 1px solid var(--border); padding: 40px 5%;
+    display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 20px; z-index: 2; position: relative;
+  }
+  .footer-brand { display: flex; align-items: center; gap: 10px; }
+  .footer-brand img { width: 28px; height: 28px; border-radius: 50%; }
+  .footer-brand span { font-family: 'Bebas Neue', sans-serif; font-size: 18px; color: var(--lime); letter-spacing: 2px; }
+  .footer-links { display: flex; gap: 24px; }
+  .footer-links a { color: var(--muted); font-size: 13px; text-decoration: none; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--lime); }
+  .footer-copy { color: var(--muted); font-size: 12px; }
+
+  .reveal { opacity: 0; transform: translateY(30px); transition: opacity 0.7s ease, transform 0.7s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  .divider { height: 1px; background: linear-gradient(90deg, transparent, var(--border), transparent); margin: 0 5%; }
+
+  @media (max-width: 768px) {
+    .hero-stats { gap: 28px; }
+    .commands-header { flex-direction: column; align-items: flex-start; }
+    .nav-links { display: none; }
+    footer { flex-direction: column; text-align: center; }
+    .footer-links { justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<nav>
+  <a class="nav-logo" href="#">
+    <img src="https://cdn.discordapp.com/attachments/1483348345098600540/1486223143541538816/file_000000007edc720b9c422141f72722df.png?ex=69c8046a&is=69c6b2ea&hm=05d6bfab277b983c8fb9d88a072695138fb8783b377192c5702f2124f397a635&" alt="KIVO">
+    <span>KIVO</span>
+  </a>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#commands">Commands</a>
+    <a href="https://discord.gg/gVtE23GHAr" target="_blank">Support</a>
+  </div>
+  <a class="nav-cta" href="https://discord.com/oauth2/authorize?client_id=1469583049963474956" target="_blank">
+    <i data-lucide="plus-circle"></i> Add to Discord
+  </a>
+</nav>
+
+<section class="hero" id="home">
+  <div class="hero-grid-bg"></div>
+  <div class="hero-glow"></div>
+  <div class="hero-badge"><span class="hero-badge-dot"></span> Discord Bot · Now Live</div>
+  <div class="hero-logo-wrap">
+    <div class="hero-logo-ring"></div>
+    <img class="hero-logo" src="https://cdn.discordapp.com/attachments/1483348345098600540/1486223143541538816/file_000000007edc720b9c422141f72722df.png?ex=69c8046a&is=69c6b2ea&hm=05d6bfab277b983c8fb9d88a072695138fb8783b377192c5702f2124f397a635&" alt="KIVO Logo">
+  </div>
+  <h1>KIVO</h1>
+  <p class="hero-sub">The all-in-one Discord bot built for serious servers. Moderation, protection, leveling, giveaways — all in one place.</p>
+  <div class="hero-btns">
+    <a class="btn-primary" href="https://discord.com/oauth2/authorize?client_id=1469583049963474956" target="_blank">
+      <i data-lucide="zap"></i> Invite KIVO
+    </a>
+    <a class="btn-secondary" href="https://discord.gg/gVtE23GHAr" target="_blank">
+      <i data-lucide="message-circle"></i> Support Server
+    </a>
+  </div>
+  <div class="hero-stats">
+    <div class="stat-item"><div class="stat-num">27+</div><div class="stat-label">Commands</div></div>
+    <div class="stat-item"><div class="stat-num">10+</div><div class="stat-label">Features</div></div>
+    <div class="stat-item"><div class="stat-num">24/7</div><div class="stat-label">Uptime</div></div>
+  </div>
+  <div class="scroll-hint">Scroll <i data-lucide="chevron-down"></i></div>
+</section>
+
+<div class="divider"></div>
+
+<section class="features reveal" id="features">
+  <div class="features-header">
+    <div class="section-label">What KIVO Offers</div>
+    <h2 class="section-title">Packed with Power</h2>
+    <p class="section-desc">Everything your Discord server needs, beautifully handled by one bot.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card reveal">
+      <div class="feature-icon"><i data-lucide="shield-check"></i></div>
+      <div class="feature-title">Anti-Nuke Protection</div>
+      <div class="feature-desc">Real-time server monitoring with snapshot recovery. Thresholds, whitelists, and instant rollback when chaos hits.</div>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon"><i data-lucide="gavel"></i></div>
+      <div class="feature-title">Full Moderation Suite</div>
+      <div class="feature-desc">Ban, kick, mute, tempban, lock, purge with smart filters — every mod action you need, precisely controlled.</div>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon"><i data-lucide="bot"></i></div>
+      <div class="feature-title">Smart Auto-Mod</div>
+      <div class="feature-desc">Block links, spam, mass pings, invites, swearing, and caps — each with configurable punishments and whitelists.</div>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon"><i data-lucide="trending-up"></i></div>
+      <div class="feature-title">Leveling System</div>
+      <div class="feature-desc">Full XP-based leveling with leaderboards, level checks, and custom setup for your community.</div>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon"><i data-lucide="gift"></i></div>
+      <div class="feature-title">Giveaways</div>
+      <div class="feature-desc">Start, end, and reroll giveaways effortlessly. Complete control with duration, winner count, and prize management.</div>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon"><i data-lucide="ticket"></i></div>
+      <div class="feature-title">Ticket System</div>
+      <div class="feature-desc">Full-featured ticketing with staff roles, panel channels, categories, claim and close functionality.</div>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon"><i data-lucide="mic"></i></div>
+      <div class="feature-title">Temp Voice</div>
+      <div class="feature-desc">Auto-create temporary voice channels when users join. Comes with a control panel interface right in Discord.</div>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon"><i data-lucide="lightbulb"></i></div>
+      <div class="feature-title">Suggestion System</div>
+      <div class="feature-desc">Let your community vote on ideas. Manage suggestion channels, track stats, and keep feedback organized.</div>
+    </div>
+    <div class="feature-card reveal">
+      <div class="feature-icon"><i data-lucide="tag"></i></div>
+      <div class="feature-title">Reaction Roles</div>
+      <div class="feature-desc">Button-based role panels — create, add roles with custom labels, and manage everything with slash commands.</div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<section class="commands-section" id="commands">
+  <div class="commands-header reveal">
+    <div>
+      <div class="section-label">Slash Commands</div>
+      <h2 class="section-title">Browse All Commands</h2>
+    </div>
+    <div class="search-bar">
+      <i data-lucide="search"></i>
+      <input type="text" id="searchInput" placeholder="Search commands...">
+    </div>
+  </div>
+  <div class="category-tabs reveal" id="categoryTabs">
+    <button class="tab-btn active" data-cat="all">All</button>
+    <button class="tab-btn" data-cat="moderation">Moderation</button>
+    <button class="tab-btn" data-cat="automod">Auto-Mod</button>
+    <button class="tab-btn" data-cat="protection">Protection</button>
+    <button class="tab-btn" data-cat="community">Community</button>
+    <button class="tab-btn" data-cat="utility">Utility</button>
+    <button class="tab-btn" data-cat="management">Management</button>
+  </div>
+  <div class="commands-grid reveal" id="commandsGrid"></div>
+</section>
+
+<section class="cta-section reveal">
+  <div class="cta-inner">
+    <div class="cta-glow"></div>
+    <div class="section-label">Ready?</div>
+    <h2>Add KIVO to<br><span>Your Server</span></h2>
+    <p>Join thousands of Discord servers already using KIVO to keep things safe, fun, and running smoothly.</p>
+    <div class="cta-btns">
+      <a class="btn-primary" href="https://discord.com/oauth2/authorize?client_id=1469583049963474956" target="_blank">
+        <i data-lucide="zap"></i> Invite KIVO
+      </a>
+      <a class="btn-secondary" href="https://discord.gg/gVtE23GHAr" target="_blank">
+        <i data-lucide="message-circle"></i> Support
+      </a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-brand">
+    <img src="https://cdn.discordapp.com/attachments/1483348345098600540/1486223143541538816/file_000000007edc720b9c422141f72722df.png?ex=69c8046a&is=69c6b2ea&hm=05d6bfab277b983c8fb9d88a072695138fb8783b377192c5702f2124f397a635&" alt="KIVO">
+    <span>KIVO</span>
+  </div>
+  <div class="footer-links">
+    <a href="https://discord.com/oauth2/authorize?client_id=1469583049963474956" target="_blank">Invite</a>
+    <a href="https://discord.gg/gVtE23GHAr" target="_blank">Support</a>
+    <a href="#commands">Commands</a>
+  </div>
+  <div class="footer-copy">© 2025 KIVO Bot. All rights reserved.</div>
+</footer>
+
+<script>
+  window.addEventListener('load', () => {
+    if (typeof lucide !== 'undefined') {
+      lucide.createIcons();
+    }
+
+    const cursor = document.getElementById('cursor');
+    const ring = document.getElementById('cursorRing');
+    let mx = 0, my = 0, rx = 0, ry = 0;
+    document.addEventListener('mousemove', e => {
+      mx = e.clientX; my = e.clientY;
+      cursor.style.left = mx + 'px'; cursor.style.top = my + 'px';
+    });
+    (function animate() {
+      rx += (mx - rx) * 0.12; ry += (my - ry) * 0.12;
+      ring.style.left = rx + 'px'; ring.style.top = ry + 'px';
+      requestAnimationFrame(animate);
+    })();
+    document.querySelectorAll('a, button, .feature-card, .cmd-card').forEach(el => {
+      el.addEventListener('mouseenter', () => { cursor.style.width='16px'; cursor.style.height='16px'; ring.style.width='50px'; ring.style.height='50px'; ring.style.opacity='0.8'; });
+      el.addEventListener('mouseleave', () => { cursor.style.width='10px'; cursor.style.height='10px'; ring.style.width='36px'; ring.style.height='36px'; ring.style.opacity='0.5'; });
+    });
+
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+    const commands = [
+      { name: 'antinuke', desc: 'Configure anti-nuke protection for your server.', cat: 'protection', subs: ['setup','disable','status','snapshot','whitelist-add','whitelist-remove','whitelist-list','threshold'] },
+      { name: 'automod', desc: 'Configure server automod features.', cat: 'automod', subs: ['antilinks','antispam','antimassping','antirolecreate','antiinvites','antiswear','anticaps','whitelist'] },
+      { name: 'autoresponder', desc: 'Manage auto responders for this server.', cat: 'management', subs: ['add','remove','list','toggle'] },
+      { name: 'autorole', desc: 'Automatically assign roles to new members.', cat: 'management', subs: ['set','remove','view'] },
+      { name: 'auditlog', desc: 'See recent server actions by category.', cat: 'moderation', subs: [] },
+      { name: 'ban', desc: 'Ban a user from the server with an optional reason.', cat: 'moderation', subs: [] },
+      { name: 'bans', desc: 'View all currently banned users in the server.', cat: 'moderation', subs: [] },
+      { name: 'embed', desc: 'Create and send a custom embed to any channel.', cat: 'utility', subs: [] },
+      { name: 'giveaway', desc: 'Manage giveaways in your server.', cat: 'community', subs: ['start','end','reroll','list'] },
+      { name: 'help', desc: 'Browse all features and commands the bot has.', cat: 'utility', subs: [] },
+      { name: 'kick', desc: 'Kick a user from the server with an optional reason.', cat: 'moderation', subs: [] },
+      { name: 'leveling', desc: 'XP-based leveling system with leaderboards.', cat: 'community', subs: ['setup','disable','status','leaderboard','check'] },
+      { name: 'lock', desc: 'Lock a channel so no one can send messages.', cat: 'moderation', subs: [] },
+      { name: 'mute', desc: 'Timeout a user for a specified duration.', cat: 'moderation', subs: [] },
+      { name: 'nickname', desc: "Change a member's nickname.", cat: 'moderation', subs: [] },
+      { name: 'personalizer', desc: 'Manage and customize your personal bot.', cat: 'utility', subs: ['setactivity','setup','delete','status'] },
+      { name: 'ping', desc: 'Check the bot speed and latency.', cat: 'utility', subs: [] },
+      { name: 'purge', desc: 'Bulk delete messages with advanced filters.', cat: 'moderation', subs: ['all','bots','humans','user','contains','startswith','endswith','links','invites','images','attachments','embeds','mentions','reactions','pinned','notpinned'] },
+      { name: 'reactionrole', desc: 'Manage button-based reaction role panels.', cat: 'management', subs: ['create','add','remove','delete','list'] },
+      { name: 'suggestion', desc: 'Manage the suggestion system for your server.', cat: 'community', subs: ['setup','disable','stats'] },
+      { name: 'tempban', desc: 'Temporarily ban someone for a specified duration.', cat: 'moderation', subs: [] },
+      { name: 'tempvoice', desc: 'Set up and manage temporary voice channels.', cat: 'management', subs: ['setup','disable','status','channels'] },
+      { name: 'ticket', desc: 'Full-featured ticket system management.', cat: 'management', subs: ['setup','disable','stats','close','claim','rename'] },
+      { name: 'unban', desc: 'Unban a previously banned user from the server.', cat: 'moderation', subs: [] },
+      { name: 'unlock', desc: 'Unlock a channel to restore messaging.', cat: 'moderation', subs: [] },
+      { name: 'unmute', desc: 'Remove a timeout from a muted user.', cat: 'moderation', subs: [] },
+      { name: 'welcomer', desc: 'Manage welcome messages for new members.', cat: 'management', subs: ['setup','edit','status','test','disable'] },
+    ];
+
+    const grid = document.getElementById('commandsGrid');
+
+    function renderCommands(filter = 'all', search = '') {
+      const q = search.toLowerCase();
+      grid.innerHTML = '';
+      commands
+        .filter(c => (filter === 'all' || c.cat === filter) && (c.name.includes(q) || c.desc.toLowerCase().includes(q)))
+        .forEach((c, i) => {
+          const card = document.createElement('div');
+          card.className = 'cmd-card';
+          card.style.animationDelay = `${i * 0.04}s`;
+          card.innerHTML = `
+            <div class="cmd-name"><span class="cmd-slash">/</span>${c.name}</div>
+            <div class="cmd-desc">${c.desc}</div>
+            ${c.subs.length ? `<div class="cmd-subs">${c.subs.map(s=>`<span class="cmd-sub">${s}</span>`).join('')}</div>` : ''}
+          `;
+          grid.appendChild(card);
+        });
+    }
+
+    renderCommands();
+
+    let activeCat = 'all';
+    document.getElementById('categoryTabs').addEventListener('click', e => {
+      const btn = e.target.closest('.tab-btn');
+      if (!btn) return;
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeCat = btn.dataset.cat;
+      renderCommands(activeCat, document.getElementById('searchInput').value);
+    });
+
+    document.getElementById('searchInput').addEventListener('input', e => {
+      renderCommands(activeCat, e.target.value);
+    });
+  });
+</script>
+</body>
+</html>
